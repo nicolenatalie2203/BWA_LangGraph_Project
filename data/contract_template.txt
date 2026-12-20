@@ -1,0 +1,18 @@
+EMPLOYMENT CONTRACT (DRAFT)
+===========================
+
+Between Example GmbH ("the employer") and {employee_name} ("the employee").
+
+1. Position:      {job_title}, department {department}
+2. Start date:    {start_date}
+3. Location:      {location}
+4. Manager:       {manager}
+5. Salary:        {salary_eur} EUR gross per year
+6. Probation:     6 months
+
+Draft created on {contract_date} by the onboarding agent.
+Status: DRAFT - must be checked by HR and signed before it is valid.
+
+Signature employer: ____________________
+
+Signature employee: ____________________

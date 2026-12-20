@@ -1,0 +1,12 @@
+task,owner,days_from_start
+Send welcome email,HR,-21
+Collect signed contract,HR,-14
+Create employee record,HR,-10
+Order laptop and accessories,IT,-14
+Create accounts (email & SSO),IT,-5
+Assign onboarding buddy,Manager,-7
+Prepare workplace,Office Management,-3
+Welcome meeting,Manager,0
+Hand over laptop and accounts,IT,0
+Feedback talk after first weeks,Manager,14
+Plan probation review,HR,30

@@ -1,0 +1,108 @@
+import random
+from typing import Annotated
+from typing_extensions import TypedDict
+from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import interrupt
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_openai import ChatOpenAI
+
+from tools import (
+    contract_draft_tool,
+    todo_list_tool,
+    it_order_tool,
+    first_weeks_plan_tool,
+    update_start_date_tool,
+    pass_to_employee_records,
+)
+
+# Create the state to capture the messages
+class State(TypedDict):
+    messages: Annotated[list, add_messages]
+
+# Create the graph state
+graph_builder = StateGraph(State)
+
+# Add the five onboarding tools to the list
+tools = [contract_draft_tool, todo_list_tool, it_order_tool, first_weeks_plan_tool, update_start_date_tool]
+
+# Define an OpenAI LLM
+llm = ChatOpenAI(model="gpt-4o-mini")
+
+# Tell the LLM which tools it can call
+llm_with_tools = llm.bind_tools(tools)
+
+# Invoke llm_with_tools in the llm_node() function
+def llm_node(state: State):
+    return {"messages": [llm_with_tools.invoke(state["messages"])]}
+
+
+# Share of to-do lists that a person checks by hand ("runs on its own, with spot checks")
+SPOT_CHECK_RATE = 0.3
+
+# A person decides: HR checks the contract, the to-do list runs on its own with spot checks
+def hr_approval_node(state: State):
+    # Only look at the tool results of the latest user request
+    last_human = max(i for i, m in enumerate(state["messages"]) if isinstance(m, HumanMessage))
+    new_messages = state["messages"][last_human:]
+
+    tool_calls = {tc["id"]: tc for m in new_messages if isinstance(m, AIMessage) for tc in m.tool_calls}
+    tool_results = [m for m in new_messages if isinstance(m, ToolMessage)]
+
+    contract_results = [m for m in tool_results
+                        if m.name == "contract_draft_tool" and m.content.startswith("Successfully")]
+
+    # Case 1: a contract was drafted -> stop the graph and wait for HR
+    if contract_results:
+        employee_name = tool_calls[contract_results[0].tool_call_id]["args"]["employee_name"]
+
+        decision = interrupt({
+            "question": f"HR: Please check the contract draft for {employee_name}. Approve? (yes/no)",
+            "contract": contract_results[0].content,
+        })
+
+        if str(decision).strip().lower() in ["yes", "y", "ja", "j"]:
+            record = pass_to_employee_records(employee_name)
+            return {"messages": [AIMessage(
+                content=f"HR approved the contract for {employee_name}. It is now ready to be signed.\n\n"
+                        f"Employee data passed to Employee records:\n\n{record}"
+            )]}
+        return {"messages": [AIMessage(
+            content=f"HR did NOT approve the contract for {employee_name}. The contract stays a draft. "
+                    f"HR comment: {decision}"
+        )]}
+
+    # No tool was called -> nothing to check
+    if not tool_results:
+        return {"messages": []}
+
+    # Case 2 + 3: to-do list, IT orders and plans run on their own - with random spot checks
+    if random.random() < SPOT_CHECK_RATE:
+        return {"messages": [AIMessage(content="Spot check: this result was selected for a manual check by HR.")]}
+    return {"messages": [AIMessage(content="No spot check needed - the onboarding runs on its own.")]}
+
+
+graph_builder.add_node("llm", llm_node)
+
+# Create a tool node containing the five tools you defined
+tool_node = ToolNode(tools=tools)
+graph_builder.add_node("tools", tool_node)
+
+# Create a node where a person decides
+graph_builder.add_node("hr_approval", hr_approval_node)
+
+# Create edges to represent the linear workflow
+graph_builder.add_edge(START, "llm")
+graph_builder.add_edge("llm", "tools")
+graph_builder.add_edge("tools", "hr_approval")
+graph_builder.add_edge("hr_approval", END)
+
+# Compile the graph - the checkpointer is needed so that the graph can wait for HR approval
+graph = graph_builder.compile(checkpointer=MemorySaver())
+
+
+if __name__ == "__main__":
+    # Prints the graph as a Mermaid diagram (paste it into https://mermaid.live)
+    print(graph.get_graph().draw_mermaid())

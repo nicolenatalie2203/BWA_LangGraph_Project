@@ -1,0 +1,4 @@
+employee_name,job_title,department,start_date,salary_eur,manager,location
+Anna Schmidt,Data Analyst,Finance,2027-02-01,58000,Thomas Weber,Berlin
+Max Mueller,Software Developer,IT,2027-01-18,62000,Lisa Becker,Hamburg
+Sara Yilmaz,HR Specialist,HR,2027-03-01,52000,Jonas Fischer,Berlin

@@ -1,0 +1,17 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IntelliJ settings
+.idea/
+*.iml
+
+# Secrets - never push the API key!
+.env
+
+# Generated files from the demo
+output/
