@@ -1,0 +1,12 @@
+{
+  "trainings": [
+    { "id": "TR-01", "name": "Code of Conduct & Anti-Corruption", "category": "Compliance", "duration_min": 45 },
+    { "id": "TR-02", "name": "Data Protection & GDPR Basics", "category": "Compliance", "duration_min": 60 },
+    { "id": "TR-03", "name": "Information Security Awareness", "category": "IT Security", "duration_min": 40 },
+    { "id": "TR-04", "name": "Occupational Health & Safety", "category": "Safety", "duration_min": 50 },
+    { "id": "TR-05", "name": "Fire Safety & Emergency Evacuation", "category": "Safety", "duration_min": 30 },
+    { "id": "TR-06", "name": "Harassment & Equal Treatment", "category": "HR", "duration_min": 35 },
+    { "id": "TR-07", "name": "Travel & Expense Policy", "category": "Finance", "duration_min": 20 },
+    { "id": "TR-08", "name": "Lab / Workshop Safety", "category": "Safety", "duration_min": 120 }
+  ]
+}
