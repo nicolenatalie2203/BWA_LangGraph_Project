@@ -1,0 +1,23 @@
+{
+  "offer_id": "OFF-2026-0142",
+  "status": "accepted",
+  "accepted_at": "2026-12-18T09:30:00Z",
+  "candidate": {
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "email": "jane.doe@example.com"
+  },
+  "position": {
+    "job": "Software Engineer",
+    "department": "Software Engineering",
+    "reports_to": "Max Mustermann",
+    "start_date": "2027-01-15"
+  },
+  "salary": {
+    "amount": 6500
+  },
+  "it_needs": {
+    "laptop_sku": "LAP-001",
+    "accounts": ["ACC-001", "ACC-002", "ACC-003"]
+  }
+}

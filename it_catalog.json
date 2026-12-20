@@ -1,0 +1,13 @@
+{
+  "laptops": [
+    { "sku": "LAP-001", "model": "ThinkPad T14", "os": "Windows 11", "stock": 22 },
+    { "sku": "LAP-002", "model": "MacBook Pro 14", "os": "macOS", "stock": 3 },
+    { "sku": "LAP-003", "model": "Dell Latitude 3440", "os": "Windows 11", "stock": 10 }
+  ],
+  "accounts": [
+    { "id": "ACC-001", "service": "Windows / Email", "approval_required": false },
+    { "id": "ACC-002", "service": "VPN", "approval_required": false },
+    { "id": "ACC-003", "service": "GitLab", "approval_required": false },
+    { "id": "ACC-004", "service": "Admin", "approval_required": true }
+  ]
+}
