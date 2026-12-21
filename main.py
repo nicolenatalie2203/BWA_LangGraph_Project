@@ -35,12 +35,15 @@ def run(user_request: str, thread_id: str):
             pretty_print_messages(chunk)
 
 
-print("\n\n#################### CASE 1: Offer accepted -> draft contract ####################")
-run("Anna Schmidt has accepted her offer. Please draft her contract.", thread_id="case-1")
+print("\n\n#################### CASE 1: Offer accepted -> full onboarding for Anna ####################")
+run("Anna Schmidt has accepted her offer. Please run her complete onboarding: draft her contract, "
+    "create her onboarding to-do list, order her laptop and accounts and plan her first weeks. "
+    "Her start date is already correct - do not change any dates.", thread_id="case-1")
 
-print("\n\n#################### CASE 2: To-do list and IT orders ####################")
-run("Max Mueller starts in four weeks. Create his onboarding to-do list, order his laptop "
-    "and accounts and plan his first weeks.", thread_id="case-2")
+print("\n\n#################### CASE 2: Offer accepted -> full onboarding for Max ####################")
+run("Max Mueller has accepted his offer. Please run his complete onboarding: draft his contract, "
+    "create his onboarding to-do list, order his laptop and accounts and plan his first weeks. "
+    "His start date is already correct - do not change any dates.", thread_id="case-2")
 
 print("\n\n#################### CASE 3: Start date moves by two weeks ####################")
 run("The start date of Max Mueller moves by two weeks. Please update all dates.", thread_id="case-3")

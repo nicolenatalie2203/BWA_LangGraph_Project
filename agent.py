@@ -1,9 +1,9 @@
+import os
 import random
 from typing import Annotated
 from typing_extensions import TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -28,15 +28,37 @@ graph_builder = StateGraph(State)
 # Add the five onboarding tools to the list
 tools = [contract_draft_tool, todo_list_tool, it_order_tool, first_weeks_plan_tool, update_start_date_tool]
 
-# Define an OpenAI LLM
-llm = ChatOpenAI(model="gpt-4o-mini")
+# Define the LLM: a local model in Docker (Ollama, OpenAI-compatible API).
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL", "llama3.2:3b"),
+    base_url=os.getenv("LLM_BASE_URL", "http://localhost:11434/v1"),
+    api_key="ollama",  # Ollama ignores the key, but the OpenAI client requires one
+)
 
 # Tell the LLM which tools it can call
 llm_with_tools = llm.bind_tools(tools)
 
+# Look up tools by name once instead of rebuilding the map on every call
+tool_map = {t.name: t for t in tools}
+
 # Invoke llm_with_tools in the llm_node() function
 def llm_node(state: State):
     return {"messages": [llm_with_tools.invoke(state["messages"])]}
+
+
+# Run the requested tools ONE AFTER ANOTHER. The prebuilt ToolNode runs tool calls
+# in parallel, which can read a file (e.g. update_start_date_tool) while another
+# tool is still writing it -> EmptyDataError / inconsistent files.
+def tool_node(state: State):
+    outputs = []
+    for tc in state["messages"][-1].tool_calls:
+        try:
+            result = tool_map[tc["name"]].invoke(tc["args"])
+            outputs.append(ToolMessage(content=str(result), name=tc["name"], tool_call_id=tc["id"]))
+        except BaseException as e:
+            outputs.append(ToolMessage(content=f"Failed to execute. Error: {repr(e)}",
+                                       name=tc["name"], tool_call_id=tc["id"]))
+    return {"messages": outputs}
 
 
 # Share of to-do lists that a person checks by hand ("runs on its own, with spot checks")
@@ -86,8 +108,7 @@ def hr_approval_node(state: State):
 
 graph_builder.add_node("llm", llm_node)
 
-# Create a tool node containing the five tools you defined
-tool_node = ToolNode(tools=tools)
+# Create the tool node that runs the requested tools one after another
 graph_builder.add_node("tools", tool_node)
 
 # Create a node where a person decides

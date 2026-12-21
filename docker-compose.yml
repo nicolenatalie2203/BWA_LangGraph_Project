@@ -1,0 +1,50 @@
+# One compose file for all platforms: local Ollama model + the onboarding agent app.
+# Docker Desktop on Mac cannot pass a GPU to containers, so Ollama runs on CPU there.
+services:
+  # Local LLM server with an OpenAI-compatible API on http://ollama:11434/v1
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+    # NVIDIA GPU on Linux/Windows hosts: uncomment to let Ollama use the GPU.
+    # (Does not work on Docker Desktop for Mac.)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # Pull the model once before the app starts (no-op if it is already there)
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${LLM_MODEL:-llama3.2:3b}"]
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: dockerfile
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    environment:
+      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+    # main.py waits for the HR decision in the console -> run attached/interactive
+    stdin_open: true
+    tty: true
+
+volumes:
+  ollama_models:

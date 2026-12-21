@@ -2,5 +2,6 @@ langchain-core==0.3.59
 langgraph==0.5.3
 langchain-openai==0.3.16
 pydantic==2.11.9
+typing-extensions
 pandas
 tabulate

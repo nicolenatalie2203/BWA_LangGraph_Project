@@ -1,0 +1,13 @@
+# Never send these to the Docker build
+.git
+.gitignore
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+*.iml
+output/
+docker-compose*.yml
+README.md
