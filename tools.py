@@ -272,6 +272,25 @@ def update_start_date_tool(
             with open(contract_path, "w") as f:
                 f.write(contract.replace(old_start.isoformat(), new_start.isoformat()))
             result += "\n**contract_draft.txt**: start date updated - HR has to approve the draft again.\n"
+        # Step 5: Update the existing employee records (only for this employee)
+        records_path = os.path.join(OUTPUT_DIR, "employee_records.csv")
+
+        if os.path.exists(records_path) and os.path.getsize(records_path) > 0:
+            records_df = pd.read_csv(records_path)
+
+            mask = (
+                records_df["employee_name"].str.strip().str.lower()
+                == offer["employee_name"].strip().lower()
+            )
+            if mask.any():
+                records_df.loc[mask, "start_date"]= new_start.isoformat()
+                records_df.to_csv(records_path, index=False)
+
+                result += "\n**employee_records.csv**: start date updated.\n"
+            else:
+                result += "\n- employee_records.csv: no record for this employee yet.\n"
+        else:
+            result += "\n- employee_records.csv: not created yet, nothing to update.\n"
     except BaseException as e:
         return f"Failed to execute. Error: {repr(e)}"
     return f"Successfully executed the update start date tool for **{offer['employee_name']}**:\n\n{result}"
