@@ -8,6 +8,8 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_openai import ChatOpenAI
+from datetime import timedelta
+from tools import load_offer
 
 from tools import (
     contract_draft_tool,
@@ -49,16 +51,98 @@ def llm_node(state: State):
 # Run the requested tools ONE AFTER ANOTHER. The prebuilt ToolNode runs tool calls
 # in parallel, which can read a file (e.g. update_start_date_tool) while another
 # tool is still writing it -> EmptyDataError / inconsistent files.
+
 def tool_node(state: State):
     outputs = []
-    for tc in state["messages"][-1].tool_calls:
+    tool_calls = state["messages"][-1].tool_calls
+    approved_calls = []
+
+    # Check whether any tool requires prior HR approval
+    for tc in tool_calls:
+
+        if tc["name"] == "update_start_date_tool":
+            employee_name = tc["args"]["employee_name"]
+            # Validate and convert num_days
+            try:
+                num_days = int(str(tc["args"]["num_days"]))
+                tc["args"]["num_days"] = num_days
+
+            except (ValueError, TypeError, KeyError):
+                outputs.append(ToolMessage(
+                    content="Invalid num_days. Expected an integer.",
+                    name=tc["name"],
+                    tool_call_id=tc["id"]
+                ))
+                continue
+
+            # Skip unnecessary start date changes
+            if num_days == 0:
+                outputs.append(ToolMessage(
+                    content="No start date change requested. Skipping update.",
+                    name=tc["name"],
+                    tool_call_id=tc["id"]
+                ))
+                continue
+
+            offer = load_offer(employee_name)
+
+            if offer is None:
+                outputs.append(ToolMessage(
+                    content=f"No accepted offer found for {employee_name}.",
+                    name=tc["name"],
+                    tool_call_id=tc["id"]
+                ))
+                continue
+
+            old_start = offer["start_date"]
+            new_start = old_start + timedelta(days=num_days)
+
+            # Pause the graph and wait for HR approval
+            decision = interrupt({
+                "question": (
+                    f"HR: Approve the start date change for "
+                    f"{employee_name}? (yes/no)"
+                ),
+                "old_start_date": old_start.isoformat(),
+                "new_start_date": new_start.isoformat(),
+                "num_days": num_days
+            })
+
+            if str(decision).strip().lower() not in [
+                "yes", "y", "ja", "j"
+            ]:
+                outputs.append(ToolMessage(
+                    content=(
+                        f"HR rejected the start date change for "
+                        f"{employee_name}. No dates were changed."
+                    ),
+                    name=tc["name"],
+                    tool_call_id=tc["id"]
+                ))
+                continue
+
+        approved_calls.append(tc)
+
+    # Execute tools only after all approval decisions
+    for tc in approved_calls:
         try:
             result = tool_map[tc["name"]].invoke(tc["args"])
-            outputs.append(ToolMessage(content=str(result), name=tc["name"], tool_call_id=tc["id"]))
-        except BaseException as e:
-            outputs.append(ToolMessage(content=f"Failed to execute. Error: {repr(e)}",
-                                       name=tc["name"], tool_call_id=tc["id"]))
+
+            outputs.append(ToolMessage(
+                content=str(result),
+                name=tc["name"],
+                tool_call_id=tc["id"]
+            ))
+
+        except Exception as e:
+            outputs.append(ToolMessage(
+                content=f"Failed to execute. Error: {repr(e)}",
+                name=tc["name"],
+                tool_call_id=tc["id"]
+            ))
+
     return {"messages": outputs}
+
 
 
 # Share of to-do lists that a person checks by hand ("runs on its own, with spot checks")
